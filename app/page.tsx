@@ -25,6 +25,14 @@ const nav: { id: View; label: string; hint: string }[] = [
   { id: "people", label: "人员池", hint: "人员与公休" },
 ];
 
+// 角色 → 可见页面（导航按此过滤）
+const roleViews: Record<string, string[]> = {
+  admin: ["projects", "shooting-report", "editing-report", "weekly", "today", "mine", "people"],
+  shoot: ["projects", "mine"],
+  edit: ["projects", "mine"],
+  market: ["projects", "shooting-report", "editing-report"],
+};
+
 const projectRoles = ["编导", "摄影指导", "副机", "游机", "剪辑师", "随岗"];
 const projectTypes = ["婚礼当天", "短视频", "商业", "品牌部", "运营部", "中台-公共项目", "中台-其他", "提前出发", "踩点", "见面沟通", "成片剪辑", "培训", "提前外景", "大会", "KIDS", "回程", "MV"];
 const projectTypeClasses: Record<string, string> = {
@@ -36,14 +44,12 @@ const projectTypeClasses: Record<string, string> = {
 };
 const projectTypeClass = (type: string) => projectTypeClasses[type] || "type-neutral";
 const formatDateKey = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-const testUsers = [
-  { id: "dispatcher", name: "总调度", role: "管理员", isAdmin: true },
-  { id: "director", name: "胡丹", role: "编导", isAdmin: false },
-  { id: "dop", name: "闫雪飞", role: "摄影指导", isAdmin: false },
-  { id: "second-camera", name: "高志远", role: "副机", isAdmin: false },
-  { id: "roaming-camera", name: "孟强", role: "游机", isAdmin: false },
-  { id: "editor", name: "梁晶晶", role: "剪辑师", isAdmin: false },
-  { id: "assistant", name: "梁家睿", role: "随岗", isAdmin: false },
+type TestUser = { id: string; name: string; role: string; isAdmin: boolean; category: "admin" | "shoot" | "edit" | "market" };
+const testUsers: TestUser[] = [
+  { id: "admin", name: "朱才华", role: "总管理员", isAdmin: true, category: "admin" },
+  { id: "shooter", name: "高志远", role: "拍摄组", isAdmin: false, category: "shoot" },
+  { id: "editor", name: "许鸣雨", role: "剪辑组", isAdmin: false, category: "edit" },
+  { id: "market", name: "市场部", role: "市场部", isAdmin: false, category: "market" },
 ];
 
 export default function Home() {
@@ -73,6 +79,10 @@ export default function Home() {
   const testUser = testUsers.find((user) => user.id === testUserId) || testUsers[0];
   const displayName = appUser?.name || testUser.name;
   const isAdmin = appUser ? appUser.name === "朱才华" : testUser.isAdmin;
+  const currentCategory = appUser
+    ? (appUser.name === "朱才华" ? "admin" : (() => { const p = personnel.find((x) => x.name === appUser.name); return p?.group === "拍摄组" ? "shoot" : p?.group === "剪辑组" ? "edit" : "market"; })())
+    : testUser.category;
+  const visibleNav = nav.filter((item) => roleViews[currentCategory].includes(item.id));
 
   useEffect(() => {
     fetch("/api/projects").then((response) => {
@@ -354,7 +364,7 @@ export default function Home() {
     <main className="app-shell">
       <aside className="sidebar">
         <div className="brand"><span className="brand-mark">D</span><div><strong>档期管理与看板</strong><small>团队拍摄调度</small></div></div>
-        <nav>{nav.map((item) => <button key={item.id} className={view === item.id ? "active" : ""} onClick={() => setView(item.id)}><span>{item.label}</span><small>{item.hint}</small></button>)}</nav>
+        <nav>{visibleNav.map((item) => <button key={item.id} className={view === item.id ? "active" : ""} onClick={() => setView(item.id)}><span>{item.label}</span><small>{item.hint}</small></button>)}</nav>
         <div className="side-card"><span className="live-dot" /> 内部测试版<small>{syncState === "online" ? "共享测试数据已连接" : syncState === "loading" ? "正在连接测试数据" : "离线演示状态"}</small></div>
         <button className="profile" onClick={() => setTestCenterOpen(true)}><span className="avatar">{displayName.slice(-1)}</span><div><b>{displayName}</b><small>{authState === "dingtalk" ? "钉钉账号已连接" : `${testUser.role} · 测试身份`}</small></div><span>⌄</span></button>
       </aside>
@@ -373,7 +383,7 @@ export default function Home() {
         {view === "people" && <PersonnelView personnel={personnel} isAdmin={isAdmin} personnelOrder={personnelOrder} onOrderChange={updatePersonnelOrder} />}
       </section>
 
-      {testCenterOpen && <div className="modal-backdrop" onMouseDown={() => setTestCenterOpen(false)}><section className="modal test-center" onMouseDown={(event) => event.stopPropagation()}><button className="modal-close" aria-label="关闭" onClick={() => setTestCenterOpen(false)}>×</button><p className="eyebrow">验收测试工具</p><h2>模拟不同成员使用</h2><p className="modal-copy">测试身份仅用于验收，不会替代正式上线后的钉钉账号。所有测试者共享项目数据。</p><div className="test-user-grid">{testUsers.map((user) => <button key={user.id} className={testUserId === user.id ? "selected" : ""} onClick={() => { setTestUserId(user.id); setView(user.isAdmin ? "projects" : "mine"); }} disabled={authState === "dingtalk"}><b>{user.name}</b><span>{user.role}</span><em>{user.isAdmin ? "可登记项目与排人" : "仅填写自己的早报"}</em></button>)}</div><div className="test-actions"><div><b>测试数据管理</b><span>恢复后重新载入8月拍摄安排表中的全部项目。</span></div><button onClick={resetTestData} disabled={!isAdmin || resetting}>{resetting ? "正在恢复…" : "恢复8月导入数据"}</button></div><div className="modal-actions"><button className="primary" onClick={() => setTestCenterOpen(false)}>开始测试</button></div></section></div>}
+      {testCenterOpen && <div className="modal-backdrop" onMouseDown={() => setTestCenterOpen(false)}><section className="modal test-center" onMouseDown={(event) => event.stopPropagation()}><button className="modal-close" aria-label="关闭" onClick={() => setTestCenterOpen(false)}>×</button><p className="eyebrow">验收测试工具</p><h2>模拟不同成员使用</h2><p className="modal-copy">测试身份仅用于验收，不会替代正式上线后的钉钉账号。所有测试者共享项目数据。</p><div className="test-user-grid">{testUsers.map((user) => <button key={user.id} className={testUserId === user.id ? "selected" : ""} onClick={() => { setTestUserId(user.id); setView(roleViews[user.category][0] as View); }} disabled={authState === "dingtalk"}><b>{user.name}</b><span>{user.role}</span><em>{user.category === "admin" ? "可登记项目与排人" : user.category === "market" ? "查看项目与分组早报" : "仅填写自己的早报"}</em></button>)}</div><div className="test-actions"><div><b>测试数据管理</b><span>恢复后重新载入8月拍摄安排表中的全部项目。</span></div><button onClick={resetTestData} disabled={!isAdmin || resetting}>{resetting ? "正在恢复…" : "恢复8月导入数据"}</button></div><div className="modal-actions"><button className="primary" onClick={() => setTestCenterOpen(false)}>开始测试</button></div></section></div>}
 
       {addingProject && <div className="modal-backdrop" onMouseDown={() => { setAddingProject(false); setEditingProjectIndex(null); }}><section className="modal project-modal" onMouseDown={(e) => e.stopPropagation()}><button className="modal-close" aria-label="关闭" onClick={() => { setAddingProject(false); setEditingProjectIndex(null); }}>×</button><p className="eyebrow">拍摄项目</p><h2>{editingProjectIndex === null ? "新建拍摄项目" : "编辑拍摄项目"}</h2><p className="modal-copy">{editingProjectIndex === null ? "先登记基本信息，创建后再安排编导、摄影指导、副机等岗位。" : "修改后会同步更新项目总表和相关人员早报。"}</p><form className="project-form" onSubmit={createProject}><label className="wide"><span>项目名称 *</span><input autoFocus required value={newProject.title} onChange={(e) => setNewProject({ ...newProject, title: e.target.value })} placeholder="例：丽思卡尔顿婚礼拍摄" /></label><label><span>拍摄日期 *</span><input type="date" required value={newProject.date} onChange={(e) => setNewProject({ ...newProject, date: e.target.value })} /></label><label><span>时间段 *</span><select value={newProject.time} onChange={(e) => setNewProject({ ...newProject, time: e.target.value })}><option>上午</option><option>下午</option><option>全天</option></select></label><label><span>项目类型</span><select value={newProject.type} onChange={(e) => setNewProject({ ...newProject, type: e.target.value })}>{projectTypes.map((type) => <option key={type}>{type}</option>)}</select></label><label><span>项目状态</span><select value={newProject.status} onChange={(e) => setNewProject({ ...newProject, status: e.target.value })}><option>待定</option><option>已确定</option></select></label><label className="wide"><span>项目备注</span><textarea placeholder="机位要求、快剪、提前外景、出发时间等" /></label><div className="form-note wide"><b>{editingProjectIndex === null ? "下一步：安排人员" : "同步更新"}</b><span>{editingProjectIndex === null ? "创建后项目会立即出现在项目总表中，但在安排拍摄人员前不会写入个人早报。" : "已安排人员会保留；日期、时间或项目名称修改后，相关早报同步更新。"}</span></div><div className="modal-actions wide"><button type="button" onClick={() => { setAddingProject(false); setEditingProjectIndex(null); }}>取消</button><button className="primary" type="submit">{editingProjectIndex === null ? "创建项目" : "保存修改"}</button></div></form></section></div>}
 
