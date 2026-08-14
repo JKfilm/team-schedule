@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX `personal_reports_user_date_period_unique` ON `personal_reports` (`user_id`,`date`,`period`);

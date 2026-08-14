@@ -1,0 +1,41 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1786093424297,
+      "tag": "0000_outstanding_mentallo",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1786097579012,
+      "tag": "0001_fine_norrin_radd",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1786114099750,
+      "tag": "0002_modern_photon",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1786171123766,
+      "tag": "0003_huge_agent_brand",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1786348592401,
+      "tag": "0004_brave_korath",
+      "breakpoints": true
+    }
+  ]
+}

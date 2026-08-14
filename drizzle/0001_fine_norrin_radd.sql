@@ -1,0 +1,1 @@
+ALTER TABLE `projects` ADD `assignments` text DEFAULT '{}' NOT NULL;
