@@ -373,7 +373,7 @@ export default function Home() {
 
       <section className={`workspace${view === "projects" ? " projects-workspace" : ""}`}>
         <div className={`test-banner ${syncState}`}><b>{authState === "dingtalk" ? "钉钉工作台版" : "验收测试版"}</b><span>{syncState === "online" ? "共享测试数据已连接，刷新页面后仍会保留" : syncState === "loading" ? "正在连接共享测试数据…" : "共享数据暂未连接，当前操作仅供演示"}</span><button onClick={() => setTestCenterOpen(true)}>切换身份与测试工具</button></div>
-        <header><div><p className="eyebrow">2026 年 8 月 12 日 · 周三 · 当前身份：{displayName}（{isAdmin ? "管理员" : testUser.role}）</p>{view !== "mine" && <h1>{title()}</h1>}</div><div className="header-actions"><button className="icon-btn" aria-label="通知">●<i>3</i></button>{canEditProjects && <button className="primary" onClick={() => openNewProject()}>+  新建拍摄项目</button>}</div></header>
+        <header><div><p className="eyebrow">2026 年 8 月 12 日 · 周三 · 当前身份：{displayName}（{isAdmin ? "管理员" : testUser.role}）</p>{view !== "mine" && <h1>{title()}</h1>}</div><div className="header-actions"><button className="icon-btn" aria-label="通知">●<i>3</i></button>{canEditProjects && view === "projects" && <button className="primary" onClick={() => openNewProject()}>+  新建项目</button>}</div></header>
 
         {view === "shooting-report" && <GroupReportView group="拍摄组" projects={projectItems} personalReports={personalReports} personnel={personnel} personnelOrder={personnelOrder} period={projectPeriod} onPeriodChange={(year, month) => setProjectPeriod({ year, month })} />}
         {view === "editing-report" && <GroupReportView group="剪辑组" projects={projectItems} personalReports={personalReports} personnel={personnel} personnelOrder={personnelOrder} period={projectPeriod} onPeriodChange={(year, month) => setProjectPeriod({ year, month })} />}
