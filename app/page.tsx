@@ -79,6 +79,8 @@ export default function Home() {
   const testUser = testUsers.find((user) => user.id === testUserId) || testUsers[0];
   const displayName = appUser?.name || testUser.name;
   const isAdmin = appUser ? appUser.name === "朱才华" : testUser.isAdmin;
+  const isMarket = appUser ? appUser.name === "市场部" : testUser.category === "market";
+  const canEditProjects = isAdmin || isMarket;
   const currentCategory = appUser
     ? (appUser.name === "朱才华" ? "admin" : (() => { const p = personnel.find((x) => x.name === appUser.name); return p?.group === "拍摄组" ? "shoot" : p?.group === "剪辑组" ? "edit" : "market"; })())
     : testUser.category;
@@ -154,7 +156,7 @@ export default function Home() {
   }
 
   function openProjectEditor(index: number) {
-    if (!isAdmin) return flash("只有管理员可以编辑拍摄项目");
+    if (!canEditProjects) return flash("只有管理员可以编辑拍摄项目");
     setEditingProjectIndex(index);
     const project = projectItems[index];
     const normalizedType = project.type === "婚礼拍摄" ? "婚礼当天" : project.type === "公共项目" ? "中台-公共项目" : project.type;
@@ -168,7 +170,7 @@ export default function Home() {
 
   async function createProject(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!isAdmin) return flash("普通成员不能新建拍摄项目");
+    if (!canEditProjects) return flash("普通成员不能新建拍摄项目");
     const cleanTitle = newProject.title.trim();
     if (!cleanTitle) return;
     const draft = { ...newProject, title: cleanTitle };
@@ -207,7 +209,7 @@ export default function Home() {
   }
 
   async function quickUpdateProject(index: number, changes: Partial<Pick<Project, "time" | "status">>) {
-    if (!isAdmin) return flash("只有管理员可以编辑拍摄项目");
+    if (!canEditProjects) return flash("只有管理员可以编辑拍摄项目");
     const previous = projectItems[index];
     const draft = { ...previous, ...changes };
     setProjectItems((items) => items.map((project, itemIndex) => itemIndex === index ? draft : project));
@@ -230,7 +232,7 @@ export default function Home() {
   }
 
   function openAssignment(index: number, role = "编导") {
-    if (!isAdmin) return flash("只有管理员可以安排拍摄人员");
+    if (!canEditProjects) return flash("只有管理员可以安排拍摄人员");
     setAssignmentIndex(index);
     setSelectedCrew(projectItems[index].crew);
     setSelectedAssignments(projectItems[index].assignments || {});
@@ -318,7 +320,7 @@ export default function Home() {
   }
 
   async function deleteProject(index: number) {
-    if (!isAdmin) return flash("只有管理员可以删除拍摄项目");
+    if (!canEditProjects) return flash("只有管理员可以删除拍摄项目");
     const project = projectItems[index];
     if (!window.confirm(`确认删除“${project.title}”？删除后将同步从档期和相关早报中移除。`)) return;
     if (project.id) {
@@ -371,19 +373,19 @@ export default function Home() {
 
       <section className={`workspace${view === "projects" ? " projects-workspace" : ""}`}>
         <div className={`test-banner ${syncState}`}><b>{authState === "dingtalk" ? "钉钉工作台版" : "验收测试版"}</b><span>{syncState === "online" ? "共享测试数据已连接，刷新页面后仍会保留" : syncState === "loading" ? "正在连接共享测试数据…" : "共享数据暂未连接，当前操作仅供演示"}</span><button onClick={() => setTestCenterOpen(true)}>切换身份与测试工具</button></div>
-        <header><div><p className="eyebrow">2026 年 8 月 12 日 · 周三 · 当前身份：{displayName}（{isAdmin ? "管理员" : testUser.role}）</p>{view !== "mine" && <h1>{title()}</h1>}</div><div className="header-actions"><button className="icon-btn" aria-label="通知">●<i>3</i></button>{isAdmin && <button className="primary" onClick={() => openNewProject()}>+  新建拍摄项目</button>}</div></header>
+        <header><div><p className="eyebrow">2026 年 8 月 12 日 · 周三 · 当前身份：{displayName}（{isAdmin ? "管理员" : testUser.role}）</p>{view !== "mine" && <h1>{title()}</h1>}</div><div className="header-actions"><button className="icon-btn" aria-label="通知">●<i>3</i></button>{canEditProjects && <button className="primary" onClick={() => openNewProject()}>+  新建拍摄项目</button>}</div></header>
 
         {view === "shooting-report" && <GroupReportView group="拍摄组" projects={projectItems} personalReports={personalReports} personnel={personnel} personnelOrder={personnelOrder} period={projectPeriod} onPeriodChange={(year, month) => setProjectPeriod({ year, month })} />}
         {view === "editing-report" && <GroupReportView group="剪辑组" projects={projectItems} personalReports={personalReports} personnel={personnel} personnelOrder={personnelOrder} period={projectPeriod} onPeriodChange={(year, month) => setProjectPeriod({ year, month })} />}
 
         {view === "weekly" && <WeekReportView projects={projectItems} personalReports={personalReports} personnel={personnel} personnelOrder={personnelOrder} />}
         {view === "today" && <DashboardView projects={projectItems} personnel={personnel} isAdmin={isAdmin} displayName={displayName} onEditProject={openProjectEditor} onOpenProjects={openProjectsAt} />}
-        {view === "projects" && <ProjectsView projects={projectItems} isAdmin={isAdmin} period={projectPeriod} onPeriodChange={(year, month) => setProjectPeriod({ year, month })} onAdd={openNewProject} onEdit={openProjectEditor} onQuickUpdate={quickUpdateProject} onAssign={openAssignment} onDelete={deleteProject} />}
+        {view === "projects" && <ProjectsView projects={projectItems} isAdmin={canEditProjects} period={projectPeriod} onPeriodChange={(year, month) => setProjectPeriod({ year, month })} onAdd={openNewProject} onEdit={openProjectEditor} onQuickUpdate={quickUpdateProject} onAssign={openAssignment} onDelete={deleteProject} />}
         {view === "mine" && <MineView name={displayName} projects={projectItems} reports={personalReports} period={projectPeriod} onPeriodChange={(year, month) => setProjectPeriod({ year, month })} onSave={savePersonalReport} />}
         {view === "people" && <PersonnelView personnel={personnel} isAdmin={isAdmin} personnelOrder={personnelOrder} onOrderChange={updatePersonnelOrder} />}
       </section>
 
-      {testCenterOpen && <div className="modal-backdrop" onMouseDown={() => setTestCenterOpen(false)}><section className="modal test-center" onMouseDown={(event) => event.stopPropagation()}><button className="modal-close" aria-label="关闭" onClick={() => setTestCenterOpen(false)}>×</button><p className="eyebrow">验收测试工具</p><h2>模拟不同成员使用</h2><p className="modal-copy">测试身份仅用于验收，不会替代正式上线后的钉钉账号。所有测试者共享项目数据。</p><div className="test-user-grid">{testUsers.map((user) => <button key={user.id} className={testUserId === user.id ? "selected" : ""} onClick={() => { setTestUserId(user.id); setView(roleViews[user.category][0] as View); }} disabled={authState === "dingtalk"}><b>{user.name}</b><span>{user.role}</span><em>{user.category === "admin" ? "可登记项目与排人" : user.category === "market" ? "查看项目与分组早报" : "仅填写自己的早报"}</em></button>)}</div><div className="test-actions"><div><b>测试数据管理</b><span>恢复后重新载入8月拍摄安排表中的全部项目。</span></div><button onClick={resetTestData} disabled={!isAdmin || resetting}>{resetting ? "正在恢复…" : "恢复8月导入数据"}</button></div><div className="modal-actions"><button className="primary" onClick={() => setTestCenterOpen(false)}>开始测试</button></div></section></div>}
+      {testCenterOpen && <div className="modal-backdrop" onMouseDown={() => setTestCenterOpen(false)}><section className="modal test-center" onMouseDown={(event) => event.stopPropagation()}><button className="modal-close" aria-label="关闭" onClick={() => setTestCenterOpen(false)}>×</button><p className="eyebrow">验收测试工具</p><h2>模拟不同成员使用</h2><p className="modal-copy">测试身份仅用于验收，不会替代正式上线后的钉钉账号。所有测试者共享项目数据。</p><div className="test-user-grid">{testUsers.map((user) => <button key={user.id} className={testUserId === user.id ? "selected" : ""} onClick={() => { setTestUserId(user.id); setView(roleViews[user.category][0] as View); }} disabled={authState === "dingtalk"}><b>{user.name}</b><span>{user.role}</span><em>{user.category === "admin" ? "可登记项目与排人" : user.category === "market" ? "可编辑项目总表与查看分组早报" : "仅填写自己的早报"}</em></button>)}</div><div className="test-actions"><div><b>测试数据管理</b><span>恢复后重新载入8月拍摄安排表中的全部项目。</span></div><button onClick={resetTestData} disabled={!isAdmin || resetting}>{resetting ? "正在恢复…" : "恢复8月导入数据"}</button></div><div className="modal-actions"><button className="primary" onClick={() => setTestCenterOpen(false)}>开始测试</button></div></section></div>}
 
       {addingProject && <div className="modal-backdrop" onMouseDown={() => { setAddingProject(false); setEditingProjectIndex(null); }}><section className="modal project-modal" onMouseDown={(e) => e.stopPropagation()}><button className="modal-close" aria-label="关闭" onClick={() => { setAddingProject(false); setEditingProjectIndex(null); }}>×</button><p className="eyebrow">拍摄项目</p><h2>{editingProjectIndex === null ? "新建拍摄项目" : "编辑拍摄项目"}</h2><p className="modal-copy">{editingProjectIndex === null ? "先登记基本信息，创建后再安排编导、摄影指导、副机等岗位。" : "修改后会同步更新项目总表和相关人员早报。"}</p><form className="project-form" onSubmit={createProject}><label className="wide"><span>项目名称 *</span><input autoFocus required value={newProject.title} onChange={(e) => setNewProject({ ...newProject, title: e.target.value })} placeholder="例：丽思卡尔顿婚礼拍摄" /></label><label><span>拍摄日期 *</span><input type="date" required value={newProject.date} onChange={(e) => setNewProject({ ...newProject, date: e.target.value })} /></label><label><span>时间段 *</span><select value={newProject.time} onChange={(e) => setNewProject({ ...newProject, time: e.target.value })}><option>上午</option><option>下午</option><option>全天</option></select></label><label><span>项目类型</span><select value={newProject.type} onChange={(e) => setNewProject({ ...newProject, type: e.target.value })}>{projectTypes.map((type) => <option key={type}>{type}</option>)}</select></label><label><span>项目状态</span><select value={newProject.status} onChange={(e) => setNewProject({ ...newProject, status: e.target.value })}><option>待定</option><option>已确定</option></select></label><label className="wide"><span>项目备注</span><textarea placeholder="机位要求、快剪、提前外景、出发时间等" /></label><div className="form-note wide"><b>{editingProjectIndex === null ? "下一步：安排人员" : "同步更新"}</b><span>{editingProjectIndex === null ? "创建后项目会立即出现在项目总表中，但在安排拍摄人员前不会写入个人早报。" : "已安排人员会保留；日期、时间或项目名称修改后，相关早报同步更新。"}</span></div><div className="modal-actions wide"><button type="button" onClick={() => { setAddingProject(false); setEditingProjectIndex(null); }}>取消</button><button className="primary" type="submit">{editingProjectIndex === null ? "创建项目" : "保存修改"}</button></div></form></section></div>}
 
